@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>가능충 케이크 메이커</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FFF7EC;
+    --cake-pink:#FFD3DE;
+    --frosting:#FFFBF6;
+    --raspberry:#D6396B;
+    --gold:#E3A94C;
+    --stick:#8B5E3C;
+    --ink:#3B2A22;
+    --ink-soft:#8a7368;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    min-height:100%;
+    background:
+      radial-gradient(circle at 15% 10%, #FFE9D6 0%, transparent 45%),
+      radial-gradient(circle at 85% 0%, #FFD9E6 0%, transparent 40%),
+      var(--cream);
+    font-family:'Nunito',sans-serif;
+    color:var(--ink);
+    overflow-x:hidden;
+  }
+
+  header{
+    text-align:center;
+    padding:34px 20px 10px;
+  }
+  header .eyebrow{
+    font-weight:800;
+    letter-spacing:.14em;
+    font-size:12px;
+    color:var(--raspberry);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Fredoka',sans-serif;
+    font-size:clamp(26px,5vw,42px);
+    margin:6px 0 6px;
+  }
+  h1 .chung{
+    position:relative;
+    display:inline-block;
+    color:var(--raspberry);
+    z-index:1;
+  }
+  h1 .chung::before{
+    content:'';
+    position:absolute;
+    left:-6%;
+    right:-8%;
+    bottom:4%;
+    height:38%;
+    background:#FFC9D8;
+    border-radius:6px 12px 8px 14px;
+    transform:rotate(-2deg);
+    z-index:-1;
+  }
+  header p{
+    margin:0 auto;
+    max-width:480px;
+    color:var(--ink-soft);
+    font-size:14.5px;
+    line-height:1.5;
+  }
+
+  /* ---------- toolbar ---------- */
+  .toolbar{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:14px;
+    flex-wrap:wrap;
+    margin:22px 0 6px;
+  }
+  .upload-btn{
+    font-family:'Fredoka',sans-serif;
+    font-weight:600;
+    font-size:16px;
+    color:#fff;
+    background:linear-gradient(180deg,#ED6A94,var(--raspberry));
+    border:none;
+    padding:13px 26px;
+    border-radius:999px;
+    cursor:pointer;
+    box-shadow:0 6px 0 #a9204b, 0 10px 18px rgba(214,57,107,.25);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .upload-btn:hover{ transform:translateY(-2px); }
+  .upload-btn:active{
+    transform:translateY(3px);
+    box-shadow:0 3px 0 #a9204b, 0 6px 12px rgba(214,57,107,.25);
+  }
+  .counter{
+    font-weight:700;
+    font-size:14px;
+    color:var(--ink-soft);
+    background:#fff;
+    border:1px solid #F0E1D5;
+    padding:8px 16px;
+    border-radius:999px;
+  }
+  .counter b{color:var(--raspberry);}
+  input[type=file]{display:none;}
+
+  .hint{
+    display:block;
+    text-align:center;
+    font-size:13px;
+    color:var(--ink-soft);
+    margin:2px 0 22px;
+  }
+
+  /* ---------- stage ---------- */
+  .stage-wrap{
+    display:flex;
+    justify-content:center;
+    padding:0 16px 60px;
+  }
+  .stage{
+    position:relative;
+    width:min(1040px,100%);
+    height:min(80vh,760px);
+    min-height:520px;
+    border-radius:28px;
+    background:
+      radial-gradient(ellipse at 50% 100%, rgba(227,169,76,.16), transparent 60%),
+      #fff;
+    border:1px solid #F1E4D8;
+    box-shadow:0 20px 50px rgba(122,75,50,.09);
+    overflow:hidden;
+    touch-action:none;
+  }
+
+  .table-shadow{
+    position:absolute;
+    left:50%;
+    bottom:7%;
+    width:60%;
+    height:28px;
+    transform:translateX(-50%);
+    background:radial-gradient(ellipse at center, rgba(122,75,50,.22), transparent 70%);
+    filter:blur(2px);
+    pointer-events:none;
+  }
+
+  .cake{
+    position:absolute;
+    left:50%;
+    bottom:9%;
+    transform:translateX(-50%);
+    width:min(70%, 560px);
+    pointer-events:none;
+    user-select:none;
+    z-index:2;
+  }
+
+  .toppers-layer{
+    position:absolute;
+    inset:0;
+    z-index:3;
+  }
+
+  .empty-msg{
+    position:absolute;
+    top:16px; left:50%;
+    transform:translateX(-50%);
+    font-family:'Fredoka',sans-serif;
+    font-size:13px;
+    color:var(--ink-soft);
+    background:#FFF3E4;
+    border:1px dashed #EAC9A1;
+    padding:8px 16px;
+    border-radius:14px;
+    text-align:center;
+    max-width:80%;
+    z-index:4;
+  }
+
+  /* ---------- topper (photo on a stick, stuck into the cake) ---------- */
+  .topper{
+    position:absolute;
+    width:100px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    cursor:grab;
+    touch-action:none;
+    transform-origin:bottom center;
+  }
+  .topper.dragging{
+    cursor:grabbing;
+    z-index:999 !important;
+  }
+  .topper .photo-wrap{
+    filter:drop-shadow(0 6px 7px rgba(59,42,34,.3));
+  }
+  .topper.dragging .photo-wrap{
+    filter:drop-shadow(0 12px 14px rgba(59,42,34,.35));
+  }
+  .topper .photo{
+    width:88px;
+    height:88px;
+    border-radius:50%;
+    border:5px solid #fff;
+    outline:2px solid #F0D6C4;
+    background-size:cover;
+    background-position:center;
+    background-color:#eee;
+  }
+  .topper .stick{
+    width:6px;
+    height:34px;
+    margin-top:-4px;
+    background:linear-gradient(180deg,#A9764C,var(--stick));
+    filter:drop-shadow(0 4px 5px rgba(59,42,34,.25));
+  }
+  /* the part of the stick "hidden" inside the frosting */
+  .topper .stick-buried{
+    width:5px;
+    height:16px;
+    background:linear-gradient(180deg,var(--stick),#5c3d28);
+    opacity:.85;
+  }
+  .topper .poke-shadow{
+    width:26px;
+    height:9px;
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(59,42,34,.38), transparent 72%);
+    margin-top:-4px;
+  }
+  .topper .remove{
+    position:absolute;
+    top:-8px;
+    right:6px;
+    width:22px;
+    height:22px;
+    border-radius:50%;
+    background:var(--raspberry);
+    color:#fff;
+    border:2px solid #fff;
+    font-size:12px;
+    line-height:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    opacity:0;
+    transform:scale(.8);
+    transition:opacity .12s ease, transform .12s ease;
+    z-index:5;
+  }
+  .topper:hover .remove, .topper.dragging .remove{
+    opacity:1;
+    transform:scale(1);
+  }
+
+  footer{
+    text-align:center;
+    padding:0 20px 40px;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+
+  @media (max-width:520px){
+    .stage{ height:72vh; min-height:460px; }
+    .topper{ width:78px; }
+    .topper .photo{ width:68px; height:68px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Hear Me Out Cake</div>
+  <h1>가능<span class="chung">충</span> 케이크 메이커</h1>
+  <p>사진을 올리면 막대에 꽂혀서 케이크 맨 위 단에 등장해요. 자유롭게 드래그해서 위치를 잡아보세요.</p>
+</header>
+
+<div class="toolbar" id="toolbar">
+  <label class="upload-btn" for="fileInput">🍰 사진 추가하기</label>
+  <input id="fileInput" type="file" accept="image/*" multiple>
+  <div class="counter"><b id="count">0</b>명 참전 중</div>
+</div>
+<div class="hint" id="hintText">여러 장 한 번에 올릴 수 있어요 · 케이크 맨 위 단 아무 곳이나 드래그해서 꽂아보세요</div>
+
+<div class="stage-wrap" id="stageWrap">
+  <div class="stage" id="stage">
+    <div class="table-shadow"></div>
+
+
+    <svg class="cake" id="cakeSvg" viewBox="0 0 300 260" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="150" cy="252" rx="128" ry="8" fill="#E3A94C" opacity="0.35"/>
+      <rect x="60" y="238" width="180" height="10" rx="5" fill="#E3A94C"/>
+      <ellipse cx="150" cy="238" rx="90" ry="8" fill="#EFC178"/>
+
+      <rect x="45" y="168" width="210" height="70" rx="14" fill="#FFD3DE"/>
+      <rect x="45" y="168" width="210" height="16" rx="8" fill="#FFFBF6"/>
+      <path d="M45,176 q10,14 20,0 q10,14 20,0 q10,14 20,0 q10,14 20,0 q10,14 20,0 q10,14 20,0 q10,14 20,0 q10,14 20,0 q10,14 20,0 q10,14 10,0"
+        fill="none" stroke="#FFFBF6" stroke-width="7" stroke-linecap="round"/>
+
+      <rect x="75" y="104" width="150" height="66" rx="13" fill="#FFF1DE"/>
+      <rect x="75" y="104" width="150" height="15" rx="7.5" fill="#FFFBF6"/>
+      <path d="M75,111 q9,13 18,0 q9,13 18,0 q9,13 18,0 q9,13 18,0 q9,13 18,0 q9,13 18,0 q9,13 18,0 q9,13 6,0"
+        fill="none" stroke="#FFFBF6" stroke-width="7" stroke-linecap="round"/>
+
+      <rect x="103" y="48" width="94" height="58" rx="12" fill="#FFD3DE"/>
+      <rect x="103" y="48" width="94" height="14" rx="7" fill="#FFFBF6"/>
+      <path d="M103,55 q8,12 16,0 q8,12 16,0 q8,12 16,0 q8,12 16,0 q8,12 16,0 q8,12 14,0"
+        fill="none" stroke="#FFFBF6" stroke-width="6.5" stroke-linecap="round"/>
+
+      <path d="M103,48 q6,22 12,2 q6,20 12,0 q6,20 12,0 q6,20 12,0 q6,20 12,0 q6,20 12,0 q6,20 12,-2"
+        fill="#D6396B" opacity="0.85"/>
+
+      <!-- strawberries on the top tier -->
+      <g id="strawberries">
+        <!-- upright strawberry -->
+        <g transform="translate(125,34)">
+          <path d="M0,4 Q-9,4 -9,13 Q-9,24 0,28 Q9,24 9,13 Q9,4 0,4 Z" fill="#E23B54"/>
+          <path d="M-6,9 l-2,-5 M0,7 l0,-6 M6,9 l2,-5" stroke="#FFE9A8" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M-5,15 l-1.6,-4 M2,17 l1,-5 M-1,22 l-1,-4.5 M5,14 l1.4,-4" stroke="#FFE9A8" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M0,4 L-6,-3 L-2,0 L0,-4 L2,0 L6,-3 Z" fill="#4E9B4D"/>
+        </g>
+        <!-- upside-down strawberry (leaf-side down) for variety -->
+        <g transform="translate(172,32) rotate(180)">
+          <path d="M0,4 Q-8,4 -8,12 Q-8,22 0,26 Q8,22 8,12 Q8,4 0,4 Z" fill="#EA4F65"/>
+          <path d="M-5,9 l-1.6,-4.5 M0,7 l0,-5.5 M5,9 l1.6,-4.5" stroke="#FFE9A8" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M-4,14 l-1.4,-3.6 M4,14 l1.4,-3.6 M0,19 l0,-4" stroke="#FFE9A8" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M0,4 L-5,-2.5 L-1.5,0 L0,-3.5 L1.5,0 L5,-2.5 Z" fill="#4E9B4D"/>
+        </g>
+        <!-- small strawberry -->
+        <g transform="translate(150,26) scale(0.75)">
+          <path d="M0,4 Q-9,4 -9,13 Q-9,24 0,28 Q9,24 9,13 Q9,4 0,4 Z" fill="#E7455C"/>
+          <path d="M-6,9 l-2,-5 M0,7 l0,-6 M6,9 l2,-5" stroke="#FFE9A8" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M0,4 L-6,-3 L-2,0 L0,-4 L2,0 L6,-3 Z" fill="#5AAE57"/>
+        </g>
+      </g>
+
+      <g stroke-linecap="round" stroke-width="4">
+        <line x1="65" y1="200" x2="72" y2="196" stroke="#E3A94C"/>
+        <line x1="90" y1="210" x2="97" y2="203" stroke="#D6396B"/>
+        <line x1="200" y1="205" x2="207" y2="198" stroke="#E3A94C"/>
+        <line x1="225" y1="195" x2="232" y2="200" stroke="#FFFBF6"/>
+        <line x1="110" y1="135" x2="117" y2="129" stroke="#D6396B"/>
+        <line x1="180" y1="140" x2="187" y2="134" stroke="#E3A94C"/>
+        <line x1="140" y1="75" x2="147" y2="70" stroke="#D6396B"/>
+        <line x1="165" y1="80" x2="158" y2="74" stroke="#FFFBF6"/>
+      </g>
+    </svg>
+
+    <div class="toppers-layer" id="toppersLayer"></div>
+    <div class="empty-msg" id="emptyMsg">아직 아무도 안 꽂혔어요 — 사진을 추가해보세요 🕯️</div>
+  </div>
+</div>
+
+<footer id="footerNote">사진은 이 브라우저 안에서만 사용되고 어디에도 업로드되지 않아요.</footer>
+
+<script>
+(function(){
+  const fileInput = document.getElementById('fileInput');
+  const stage = document.getElementById('stage');
+  const cakeSvg = document.getElementById('cakeSvg');
+  const layer = document.getElementById('toppersLayer');
+  const countEl = document.getElementById('count');
+  const emptyMsg = document.getElementById('emptyMsg');
+
+  let zTop = 10;
+  let toppers = {};        // id -> {id,img,fx,fy,rot}
+  let dom = {};            // id -> element
+  let draggingId = null;
+
+  // ---------- insertion zone (where sticks may be planted) ----------
+  // top tier occupies x:103-197, y:40-106 in the 300x260 viewBox (leaves a
+  // little headroom above the rect so sticks read as planted into the frosting,
+  // and stops above the strawberries so they stay visible).
+  const TOP_TIER = { x: 103, y: 40, w: 94, h: 66, vbW: 300, vbH: 260 };
+
+  function getInsertZone(){
+    const stageRect = stage.getBoundingClientRect();
+    const cakeRect = cakeSvg.getBoundingClientRect();
+    const scaleX = cakeRect.width / TOP_TIER.vbW;
+    const scaleY = cakeRect.height / TOP_TIER.vbH;
+    const padX = TOP_TIER.w * scaleX * 0.12;
+    return {
+      left: (cakeRect.left - stageRect.left) + TOP_TIER.x * scaleX - padX,
+      top: (cakeRect.top - stageRect.top) + TOP_TIER.y * scaleY,
+      width: TOP_TIER.w * scaleX + padX * 2,
+      height: TOP_TIER.h * scaleY
+    };
+  }
+
+  function fracToPx(fx, fy){
+    const z = getInsertZone();
+    return { x: z.left + fx * z.width, y: z.top + fy * z.height };
+  }
+  function pxToFrac(x, y){
+    const z = getInsertZone();
+    return {
+      fx: Math.max(0, Math.min(1, (x - z.left) / z.width)),
+      fy: Math.max(0, Math.min(1, (y - z.top) / z.height))
+    };
+  }
+
+  function updateCount(){
+    const n = Object.keys(toppers).length;
+    countEl.textContent = n;
+    emptyMsg.style.display = n === 0 ? 'block' : 'none';
+  }
+
+  // ---------- rendering ----------
+  function renderTopper(t){
+    let el = dom[t.id];
+    if(!el){
+      el = document.createElement('div');
+      el.className = 'topper';
+      el.dataset.id = t.id;
+
+      const removeBtn = document.createElement('div');
+      removeBtn.className = 'remove';
+      removeBtn.textContent = '✕';
+      removeBtn.addEventListener('pointerdown', e => e.stopPropagation());
+      removeBtn.addEventListener('click', () => removeTopper(t.id));
+
+      const photoWrap = document.createElement('div');
+      photoWrap.className = 'photo-wrap';
+      const photo = document.createElement('div');
+      photo.className = 'photo';
+      photoWrap.appendChild(photo);
+
+      const stick = document.createElement('div');
+      stick.className = 'stick';
+      const buried = document.createElement('div');
+      buried.className = 'stick-buried';
+      const shadow = document.createElement('div');
+      shadow.className = 'poke-shadow';
+
+      el.appendChild(removeBtn);
+      el.appendChild(photoWrap);
+      el.appendChild(stick);
+      el.appendChild(buried);
+      el.appendChild(shadow);
+      layer.appendChild(el);
+      dom[t.id] = el;
+      makeDraggable(el, t.id);
+      el._photo = photo;
+    }
+    el._photo.style.backgroundImage = `url(${t.img})`;
+    el.style.setProperty('--tilt', t.rot + 'deg');
+    if(el.dataset.id !== draggingId){
+      const p = fracToPx(t.fx, t.fy);
+      el.style.left = p.x + 'px';
+      el.style.top = p.y + 'px';
+      el.style.transform = `translate(-50%,-100%) rotate(${t.rot}deg)`;
+    }
+  }
+
+  function removeDom(id){
+    const el = dom[id];
+    if(el){ el.remove(); delete dom[id]; }
+  }
+
+  function renderAll(){
+    const ids = new Set(Object.keys(toppers));
+    Object.keys(dom).forEach(id => { if(!ids.has(id)) removeDom(id); });
+    ids.forEach(id => renderTopper(toppers[id]));
+    updateCount();
+  }
+
+  window.addEventListener('resize', () => {
+    Object.values(toppers).forEach(t => renderTopper(t));
+  });
+
+  function removeTopper(id){
+    delete toppers[id];
+    removeDom(id);
+    updateCount();
+  }
+
+  // ---------- creating toppers from uploaded photos ----------
+  function compressImage(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const MAX = 180;
+          let w = img.width, h = img.height;
+          const scale = Math.min(1, MAX / Math.max(w, h));
+          w = Math.round(w * scale); h = Math.round(h * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.75));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function randomFrac(){
+    return {
+      fx: 0.5 + (Math.random() * 0.5 - 0.25),
+      fy: 0.35 + (Math.random() * 0.4 - 0.2)
+    };
+  }
+
+  async function addPhoto(file){
+    if(!file.type.startsWith('image/')) return;
+    const dataUrl = await compressImage(file);
+    const id = 't' + Date.now() + Math.random().toString(36).slice(2,7);
+    const pos = randomFrac();
+    const t = { id, img: dataUrl, fx: pos.fx, fy: pos.fy, rot: +(Math.random()*10-5).toFixed(1) };
+    toppers[id] = t;
+    renderTopper(t);
+    zTop++; dom[id].style.zIndex = zTop;
+    updateCount();
+  }
+
+  fileInput.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(f => addPhoto(f));
+    fileInput.value = '';
+  });
+
+  // ---------- dragging ----------
+  function makeDraggable(el, id){
+    let offsetX = 0, offsetY = 0;
+
+    el.addEventListener('pointerdown', (e) => {
+      draggingId = id;
+      el.classList.add('dragging');
+      el.setPointerCapture(e.pointerId);
+      zTop++; el.style.zIndex = zTop;
+      const rect = stage.getBoundingClientRect();
+      const curLeft = parseFloat(el.style.left);
+      const curTop = parseFloat(el.style.top);
+      offsetX = (e.clientX - rect.left) - curLeft;
+      offsetY = (e.clientY - rect.top) - curTop;
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if(draggingId !== id) return;
+      const rect = stage.getBoundingClientRect();
+      let x = (e.clientX - rect.left) - offsetX;
+      let y = (e.clientY - rect.top) - offsetY;
+      const z = getInsertZone();
+      x = Math.max(z.left, Math.min(z.left + z.width, x));
+      y = Math.max(z.top, Math.min(z.top + z.height, y));
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      const fr = pxToFrac(x, y);
+      if(toppers[id]){ toppers[id].fx = fr.fx; toppers[id].fy = fr.fy; }
+    });
+
+    function endDrag(e){
+      if(draggingId !== id) return;
+      draggingId = null;
+      el.classList.remove('dragging');
+      try{ el.releasePointerCapture(e.pointerId); }catch(err){}
+    }
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+  }
+})();
+</script>
+
+</body>
+</html>
